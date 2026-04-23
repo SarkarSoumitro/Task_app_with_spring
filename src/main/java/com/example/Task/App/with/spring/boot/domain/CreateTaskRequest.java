@@ -5,7 +5,7 @@ import com.example.Task.App.with.spring.boot.domain.entity.TaskPriority;
 
 import java.time.LocalDate;
 
-public record CreateTaskRecord(
+public record CreateTaskRequest(
         String title,
         String description,
         LocalDate dueDate,
