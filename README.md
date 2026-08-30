@@ -26,5 +26,28 @@ A simple REST API built with Spring Boot for managing tasks. This project suppor
 - `POST /api/v1/task` - Create a task
 - `GET /api/v1/task` - Get all tasks
 - `PUT /api/v1/task/{taskId}` - Update a task
-- `DELETE /api/v1/task/{taskId}` - delete a task
+- `DELETE /api/v1/task/{taskId}` - Delete a task
+
+## Testing
+
+The project includes tests for the application, service layer, and repository layer:
+
+- `TaskAppWithSpringBootApplicationTests` - verifies the Spring Boot application context loads
+- `TaskServiceImplTest` - unit tests for task creation, listing, updating, not-found handling, and deletion
+- `TaskRepositoryTest` - JPA tests for save, find, find-all, delete, and exists-by-id behavior
+
+Run the full test suite with:
+
+```bash
+mvn test
+```
+
+### What the tests cover
+
+- Creating a task sets the default status to `OPEN`
+- Listing tasks returns all stored tasks
+- Updating a task changes title, description, status, and priority
+- Updating a missing task raises `TaskNotFoundException`
+- Deleting a task removes it from the repository
+- The repository persists and retrieves task records correctly
 
