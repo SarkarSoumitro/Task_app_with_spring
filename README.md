@@ -21,6 +21,106 @@ A simple REST API built with Spring Boot for managing tasks. This project suppor
 - H2 Database
 - Maven
 
+## Architecture
+
+A layered application in which each layer depends only on the one below it. The API models, service models and database entity are kept separate, and `TaskMapper` converts between them.
+
+```mermaid
+flowchart TD
+    Client([Client])
+
+    subgraph Web["Web layer"]
+        C["TaskController<br/>/api/v1/task"]
+        M["TaskMapper"]
+        E["GlobalExceptionHandler"]
+    end
+
+    subgraph Service["Service layer"]
+        S["TaskService<br/>TaskServiceImpl"]
+    end
+
+    subgraph Data["Data layer"]
+        R["TaskRepository<br/>Spring Data JPA"]
+    end
+
+    DB[(H2 in-memory)]
+
+    Client -->|JSON| C
+    C <-->|convert models| M
+    C -->|CreateTaskRequest<br/>UpdateTaskRequest| S
+    S -->|Task entity| R
+    R --> DB
+    C -. validation error .-> E
+    S -. TaskNotFoundException .-> E
+    E -->|ErrorDto| Client
+```
+
+### Package layout
+
+```text
+com.example.Task.App.with.spring.boot
+|- controller      TaskController and GlobalExceptionHandler
+|- domain          CreateTaskRequest and UpdateTaskRequest (service models)
+|  |- dto          API request, response and error models
+|  `- entity       Task, TaskStatus, TaskPriority
+|- exception       TaskNotFoundException
+|- mapper          TaskMapper interface, implementation in impl
+|- repository      TaskRepository
+`- service         TaskService interface, implementation in impl
+```
+
+### Request flow
+
+Updating a task shows every layer, including both error paths:
+
+```mermaid
+sequenceDiagram
+    actor Client
+    participant C as TaskController
+    participant M as TaskMapper
+    participant S as TaskServiceImpl
+    participant R as TaskRepository
+    participant E as GlobalExceptionHandler
+
+    Client->>C: PUT /api/v1/task/{taskId}
+    alt Invalid body
+        C->>E: MethodArgumentNotValidException
+        E-->>Client: 400 with ErrorDto
+    else Valid body
+        C->>M: fromDto(UpdateTaskRequestDto)
+        M-->>C: UpdateTaskRequest
+        C->>S: updateTask(taskId, request)
+        S->>R: findById(taskId)
+        alt Task not found
+            S->>E: TaskNotFoundException
+            E-->>Client: 400 with ErrorDto
+        else Task found
+            S->>R: save(task)
+            S-->>C: Task
+            C->>M: toDto(task)
+            M-->>C: TaskDto
+            C-->>Client: 200 with TaskDto
+        end
+    end
+```
+
+### Data model
+
+The application has one table, `tasks`:
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | UUID | Primary key, generated |
+| `title` | String | Required, up to 255 characters |
+| `description` | String | Optional, up to 1000 characters |
+| `due_date` | Date | Optional, today or later |
+| `status` | Enum | `OPEN` or `COMPLETE`; new tasks start as `OPEN` |
+| `priority` | Enum | `HIGH`, `MEDIUM` or `LOW` |
+| `created` | Timestamp | Set on creation; tasks are listed in this order |
+| `updated` | Timestamp | Set on creation |
+
+`created` and `updated` are internal and are not returned by the API. Because H2 runs in memory, all data is lost when the application stops.
+
 ## API Endpoints
 
 - `POST /api/v1/task` - Create a task
